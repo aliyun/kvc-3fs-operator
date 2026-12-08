@@ -87,7 +87,8 @@ For different deployment environments, modify the fields in value.yaml or pass p
 helm install three-fs-control-plane ./three-fs-control-plane-1.0.0.tgz
 
 # Uninstall operator
-helm uninstall three-fs-control-plane  
+helm uninstall three-fs-control-plane
+kubectl delete validatingwebhookconfiguration/threefs-validation-webhook mutatingwebhookconfiguration/threefs-mutating-webhook --ignore-not-found
 ```
 
 ![img_6.png](./docs/images/img_6.png)
@@ -187,7 +188,7 @@ rm -rf /storage/data{0..11}/3fs/*
 
 # Uninstall operator + delete webhook configuration
 helm uninstall three-fs-control-plane
-kubectl delete validatingWebhookConfiguration threefs-validation-webhook && kubectl delete mutatingWebhookConfiguration threefs-mutating-webhook
+kubectl delete validatingwebhookconfiguration/threefs-validation-webhook mutatingwebhookconfiguration/threefs-mutating-webhook --ignore-not-found
 ```
 
 # Build
