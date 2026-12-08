@@ -89,13 +89,6 @@ func (r *ThreeFsClusterDefaulter) PatchSidecarContainer(pod *corev1.Pod, mountpa
 	if mgmtdAddress == "" || !strings.Contains(mgmtdAddress, "RDMA") {
 		return fmt.Errorf("get mgmtd address failed")
 	}
-	deviceFilter := threeFsCluster.Spec.DeviceFilter
-	if deviceFilter == nil {
-		deviceFilter = make([]string, 0)
-	}
-	for i := 0; i < len(deviceFilter); i++ {
-		deviceFilter[i] = fmt.Sprintf(`"%s"`, deviceFilter[i])
-	}
 	envs := []corev1.EnvVar{
 		{
 			Name:  "COMPONENT",
@@ -115,7 +108,7 @@ func (r *ThreeFsClusterDefaulter) PatchSidecarContainer(pod *corev1.Pod, mountpa
 		},
 		{
 			Name:  "DEVICE_FILTER",
-			Value: strings.ReplaceAll(fmt.Sprintf(`[%s]`, strings.Join(deviceFilter, ", ")), "\"\"", "\""),
+			Value: utils.TOMLStringArray(threeFsCluster.Spec.DeviceFilter),
 		},
 	}
 

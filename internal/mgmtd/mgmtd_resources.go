@@ -16,7 +16,6 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sort"
 	"strconv"
-	"strings"
 )
 
 type MgmtdConfig struct {
@@ -40,12 +39,6 @@ func NewMgmtdConfig(name, namespace string, nodes []string, RdmaPort, Tcpport, r
 	resources corev1.ResourceRequirements, fdbConfig *fdb.FdbConfig, rclient client.Client,
 	deviceFilter []string) *MgmtdConfig {
 
-	if deviceFilter == nil {
-		deviceFilter = make([]string, 0)
-	}
-	for i := 0; i < len(deviceFilter); i++ {
-		deviceFilter[i] = fmt.Sprintf("\"%s\"", deviceFilter[i])
-	}
 
 	deploys := make(map[string]*native_resources.DelpoyConfig)
 	for _, node := range nodes {
@@ -475,7 +468,7 @@ func (mc *MgmtdConfig) WithDeployContainers(nodeName string) *MgmtdConfig {
 		},
 		{
 			Name:  "DEVICE_FILTER",
-			Value: strings.ReplaceAll(fmt.Sprintf(`[%s]`, strings.Join(mc.DeviceFilter, ", ")), "\"\"", "\""),
+			Value: utils.TOMLStringArray(mc.DeviceFilter),
 		},
 	}
 

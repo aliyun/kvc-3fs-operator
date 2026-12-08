@@ -16,7 +16,6 @@ import (
 	"os"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"strconv"
-	"strings"
 )
 
 type MonitorConfig struct {
@@ -37,18 +36,6 @@ type MonitorConfig struct {
 func NewMonitorConfig(name, namespace string, nodes []string, isEcs bool, port int,
 	resources corev1.ResourceRequirements, rclient client.Client, chConfig *clickhouse.ClickhouseConfig,
 	filterList []string, deviceFilter []string) *MonitorConfig {
-	if filterList == nil {
-		filterList = make([]string, 0)
-	}
-	for i := 0; i < len(filterList); i++ {
-		filterList[i] = fmt.Sprintf(`"%s"`, filterList[i])
-	}
-	if deviceFilter == nil {
-		deviceFilter = make([]string, 0)
-	}
-	for i := 0; i < len(deviceFilter); i++ {
-		deviceFilter[i] = fmt.Sprintf(`"%s"`, deviceFilter[i])
-	}
 	return &MonitorConfig{
 		Name:         name,
 		Namespace:    namespace,
@@ -357,11 +344,11 @@ func (mc *MonitorConfig) WithContainers() *MonitorConfig {
 		},
 		{
 			Name:  "FILTER_LIST",
-			Value: fmt.Sprintf(`[%s]`, strings.Join(mc.FilterList, ", ")),
+			Value: utils.TOMLStringArray(mc.FilterList),
 		},
 		{
 			Name:  "DEVICE_FILTER",
-			Value: strings.ReplaceAll(fmt.Sprintf(`[%s]`, strings.Join(mc.DeviceFilter, ", ")), "\"\"", "\""),
+			Value: utils.TOMLStringArray(mc.DeviceFilter),
 		},
 	}
 
