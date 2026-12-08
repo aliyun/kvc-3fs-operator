@@ -141,12 +141,6 @@ func (r *ThreeFsClusterReconciler) ParseTargetPaths(storage *storage.StorageConf
 
 func (r *ThreeFsClusterReconciler) RenderMainConfigPhase1(monConfig *monitor.MonitorConfig,
 	fdbConfig *fdb.FdbConfig, mgmtdConfig *mgmtd.MgmtdConfig, filterList []string) error {
-	if filterList == nil {
-		filterList = make([]string, 0)
-	}
-	for i := 0; i < len(filterList); i++ {
-		filterList[i] = fmt.Sprintf(`"%s"`, filterList[i])
-	}
 	if err := r.RenderFdbConfig(fdbConfig); err != nil {
 		return err
 	}
@@ -158,12 +152,6 @@ func (r *ThreeFsClusterReconciler) RenderMainConfigPhase1(monConfig *monitor.Mon
 
 func (r *ThreeFsClusterReconciler) RenderMainConfigPhase2(monConfig *monitor.MonitorConfig,
 	metaConfig *meta.MetaConfig, storageConfig *storage.StorageConfig, mgmtdAddresses string, filterList []string) error {
-	if filterList == nil {
-		filterList = make([]string, 0)
-	}
-	for i := 0; i < len(filterList); i++ {
-		filterList[i] = fmt.Sprintf(`"%s"`, filterList[i])
-	}
 	if err := r.RenderMetaMainConfig(monConfig, mgmtdAddresses, metaConfig, filterList); err != nil {
 		return err
 	}
@@ -180,12 +168,6 @@ func RenderAdminConfig(deviceFilter []string) error {
 	adminTempConfigPath := filepath.Join(constant.DefaultConfigPath, constant.ThreeFSAdminCliMainTmp)
 	adminConfigPath := filepath.Join(constant.DefaultConfigPath, constant.ThreeFSAdminCliMain)
 	os.RemoveAll(adminConfigPath)
-	if deviceFilter == nil {
-		deviceFilter = make([]string, 0)
-	}
-	for i := 0; i < len(deviceFilter); i++ {
-		deviceFilter[i] = fmt.Sprintf("\"%s\"", deviceFilter[i])
-	}
 	if _, err := os.Stat(adminConfigPath); os.IsNotExist(err) {
 		mcfile, err := os.OpenFile(adminConfigPath, os.O_RDWR|os.O_CREATE, 0644)
 		if err != nil {
@@ -199,7 +181,7 @@ func RenderAdminConfig(deviceFilter []string) error {
 		}
 
 		maps := map[string]string{
-			"device_filter": strings.ReplaceAll(fmt.Sprintf(`[%s]`, strings.Join(deviceFilter, ", ")), "\"\"", "\""),
+			"device_filter": utils.TOMLStringArray(deviceFilter),
 		}
 		mcfile.Seek(0, io.SeekStart)
 		return tmpl.Execute(mcfile, maps)
@@ -251,7 +233,7 @@ func (r *ThreeFsClusterReconciler) RenderMgmtdMainConfig(monConfig *monitor.Moni
 			"remote_ip":   fmt.Sprintf("%s:%d", ip, monConfig.Port),
 			"rdma_port":   strconv.Itoa(mgmtdConfig.RdmaPort),
 			"tcp_port":    strconv.Itoa(mgmtdConfig.TcpPort),
-			"filter_list": fmt.Sprintf("[%s]", strings.Join(filterList, ", ")),
+			"filter_list": utils.TOMLStringArray(filterList),
 		}
 		mcfile.Seek(0, io.SeekStart)
 		return tmpl.Execute(mcfile, maps)
@@ -288,7 +270,7 @@ func (r *ThreeFsClusterReconciler) RenderMetaMainConfig(monConfig *monitor.Monit
 			"rdma_port":              strconv.Itoa(metaConfig.RdmaPort),
 			"tcp_port":               strconv.Itoa(metaConfig.TcpPort),
 			"enable_trace":           strconv.FormatBool(utils.GetEnableTraceEnv()),
-			"filter_list":            fmt.Sprintf("[%s]", strings.Join(filterList, ", ")),
+			"filter_list":            utils.TOMLStringArray(filterList),
 		}
 		mcfile.Seek(0, io.SeekStart)
 		return tmpl.Execute(mcfile, maps)
@@ -326,7 +308,7 @@ func (r *ThreeFsClusterReconciler) RenderStorageMainConfig(monConfig *monitor.Mo
 			"rdma_port":              strconv.Itoa(storageConfig.RdmaPort),
 			"tcp_port":               strconv.Itoa(storageConfig.TcpPort),
 			"enable_trace":           strconv.FormatBool(utils.GetEnableTraceEnv()),
-			"filter_list":            fmt.Sprintf("[%s]", strings.Join(filterList, ", ")),
+			"filter_list":            utils.TOMLStringArray(filterList),
 		}
 		mcfile.Seek(0, io.SeekStart)
 		return tmpl.Execute(mcfile, maps)

@@ -15,7 +15,6 @@ import (
 	"os"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"strconv"
-	"strings"
 )
 
 type StorageConfig struct {
@@ -37,12 +36,6 @@ func NewStorageConfig(name, namespace string, nodes []string, mgmtdAddress strin
 	tcpPort int, targetPaths []string, resources corev1.ResourceRequirements, rclient client.Client,
 	deviceFilter []string) *StorageConfig {
 
-	if deviceFilter == nil {
-		deviceFilter = make([]string, 0)
-	}
-	for i := 0; i < len(deviceFilter); i++ {
-		deviceFilter[i] = fmt.Sprintf("\"%s\"", deviceFilter[i])
-	}
 
 	deploys := make(map[string]*native_resources.DelpoyConfig)
 	for _, node := range nodes {
@@ -400,7 +393,7 @@ func (mc *StorageConfig) WithDeployContainers(nodeName string) *StorageConfig {
 		},
 		{
 			Name:  "DEVICE_FILTER",
-			Value: strings.ReplaceAll(fmt.Sprintf(`[%s]`, strings.Join(mc.DeviceFilter, ", ")), "\"\"", "\""),
+			Value: utils.TOMLStringArray(mc.DeviceFilter),
 		},
 	}
 

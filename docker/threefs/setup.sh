@@ -14,6 +14,9 @@ echo "NODE_NAME: ${NODE_NAME}"
 NODE_ID=${!NODE_NAME}
 echo "NODE_ID: $NODE_ID"
 
+# Preserve TOML escapes and literal delimiters in sed replacements.
+device_filter_replacement=$(printf '%s' "$DEVICE_FILTER" | sed 's/[\\&|]/\\&/g')
+
 case "$COMPONENT" in
   monitor)
     echo "starting monitor..."
@@ -26,7 +29,7 @@ case "$COMPONENT" in
     sed -i "s|\${CLICKHOUSE_PASSWORD}|${CLICKHOUSE_PASSWORD}|g" /opt/3fs/etc/monitor_collector_main.toml
     sed -i "s|\${TCP_PORT}|${TCP_PORT}|g" /opt/3fs/etc/monitor_collector_main.toml
     sed -i "s|\${CLICKHOUSE_USER}|${CLICKHOUSE_USER}|g" /opt/3fs/etc/monitor_collector_main.toml
-    sed -i "s|\${DEVICE_FILTER}|${DEVICE_FILTER}|g" /opt/3fs/etc/monitor_collector_main.toml
+    sed -i "s|\${DEVICE_FILTER}|${device_filter_replacement}|g" /opt/3fs/etc/monitor_collector_main.toml
 
     /opt/3fs/bin/monitor_collector_main --cfg /opt/3fs/etc/monitor_collector_main.toml
     ;;
@@ -35,7 +38,7 @@ case "$COMPONENT" in
     echo "DEVICE_FILTER": ${DEVICE_FILTER}
     echo "$FDB_CLUSTER_FILE_CONTENTS" > /opt/3fs/etc/fdb.cluster
     sed -i "s|\${NODE_ID}|${NODE_ID}|g" /opt/3fs/etc/mgmtd_main_app.toml
-    sed -i "s|\${DEVICE_FILTER}|${DEVICE_FILTER}|g" /opt/3fs/etc/mgmtd_main_launcher.toml
+    sed -i "s|\${DEVICE_FILTER}|${device_filter_replacement}|g" /opt/3fs/etc/mgmtd_main_launcher.toml
 
     /opt/3fs/bin/mgmtd_main --launcher_cfg /opt/3fs/etc/mgmtd_main_launcher.toml \
     --app-cfg /opt/3fs/etc/mgmtd_main_app.toml
@@ -47,7 +50,7 @@ case "$COMPONENT" in
     echo "$FDB_CLUSTER_FILE_CONTENTS" > /opt/3fs/etc/fdb.cluster
     sed -i "s|\${NODE_ID}|${NODE_ID}|g" /opt/3fs/etc/meta_main_app.toml
     sed -i "s|\${MGMTD_SERVER_ADDRESS}|${MGMTD_SERVER_ADDRESS}|g" /opt/3fs/etc/meta_main_launcher.toml
-    sed -i "s|\${DEVICE_FILTER}|${DEVICE_FILTER}|g" /opt/3fs/etc/meta_main_launcher.toml
+    sed -i "s|\${DEVICE_FILTER}|${device_filter_replacement}|g" /opt/3fs/etc/meta_main_launcher.toml
 
     /opt/3fs/bin/meta_main --launcher_cfg /opt/3fs/etc/meta_main_launcher.toml \
     --app-cfg /opt/3fs/etc/meta_main_app.toml
@@ -58,7 +61,7 @@ case "$COMPONENT" in
     echo "DEVICE_FILTER": ${DEVICE_FILTER}
     sed -i "s|\${NODE_ID}|${NODE_ID}|g" /opt/3fs/etc/storage_main_app.toml
     sed -i "s|\${MGMTD_SERVER_ADDRESS}|${MGMTD_SERVER_ADDRESS}|g" /opt/3fs/etc/storage_main_launcher.toml
-    sed -i "s|\${DEVICE_FILTER}|${DEVICE_FILTER}|g" /opt/3fs/etc/storage_main_launcher.toml
+    sed -i "s|\${DEVICE_FILTER}|${device_filter_replacement}|g" /opt/3fs/etc/storage_main_launcher.toml
 
     /opt/3fs/bin/storage_main --launcher_cfg /opt/3fs/etc/storage_main_launcher.toml \
     --app-cfg /opt/3fs/etc/storage_main_app.toml
@@ -70,7 +73,7 @@ case "$COMPONENT" in
     echo "DEVICE_FILTER": ${DEVICE_FILTER}
     sed -i "s|\${MOUNT_POINT}|${MOUNT_POINT}|g" /opt/3fs/etc/hf3fs_fuse_main_launcher.toml
     sed -i "s|\${MGMTD_SERVER_ADDRESS}|${MGMTD_SERVER_ADDRESS}|g" /opt/3fs/etc/hf3fs_fuse_main_launcher.toml
-    sed -i "s|\${DEVICE_FILTER}|${DEVICE_FILTER}|g" /opt/3fs/etc/hf3fs_fuse_main_launcher.toml
+    sed -i "s|\${DEVICE_FILTER}|${device_filter_replacement}|g" /opt/3fs/etc/hf3fs_fuse_main_launcher.toml
 
     mkdir -p ${MOUNT_POINT}
     mkdir -p /opt/3fs/token/
