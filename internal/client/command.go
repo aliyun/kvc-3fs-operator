@@ -3,11 +3,9 @@ package clientcomm
 import (
 	"bytes"
 	"context"
-	"fmt"
 	"github.com/pkg/errors"
 	"k8s.io/klog/v2"
 	"os/exec"
-	"strings"
 	"time"
 )
 
@@ -19,11 +17,6 @@ type CommandRunner struct {
 
 func (r *CommandRunner) Exec(ctx context.Context) (string, string, error) {
 
-	outputErr := func(cmdStr, stdoutStr, strerrStr string, err error) (string, string, error) {
-		klog.Errorf("exec command %s failed, stdout: %s, stderr: %s, err: %+v", cmdStr, stdoutStr, strerrStr, err)
-		return stdoutStr, strerrStr, err
-	}
-	cmdStr := fmt.Sprintf("%s %s", r.Command, strings.Join(r.Args, " "))
 	cmd := exec.Command(r.Command, r.Args...)
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
@@ -31,16 +24,11 @@ func (r *CommandRunner) Exec(ctx context.Context) (string, string, error) {
 
 	err := r.runCtx(ctx, cmd)
 	if err != nil {
-		klog.Errorf("exec command %s failed, err: %+v", cmdStr, err)
-		return outputErr(cmdStr, string(stdout.Bytes()), string(stderr.Bytes()), err)
+		klog.Errorf("exec command %s failed: %v", r.Command, err)
+		return stdout.String(), stderr.String(), err
 	}
 
-	// this command is too long
-	if !strings.Contains(cmdStr, "status json") && !strings.Contains(cmdStr, "list-targets") {
-		klog.Infof("Output of %s: %s", cmdStr, string(stdout.Bytes()))
-	}
-
-	return string(stdout.Bytes()), "", nil
+	return stdout.String(), "", nil
 }
 
 func (r *CommandRunner) runCtx(ctx context.Context, cmd *exec.Cmd) error {
@@ -79,14 +67,7 @@ func (r *CommandRunner) runCtx(ctx context.Context, cmd *exec.Cmd) error {
 			klog.Warningf("Wait for command to exit timeout: %s", maxExitTimeout)
 			return errors.Errorf("wait process to exit timeout after %s", maxExitTimeout)
 		}
-		if b, ok := cmd.Stdout.(*bytes.Buffer); ok {
-			klog.Warningf("Process was killed after %v: %s %s\nstdout: %v\nstderr: %v",
-				d.Round(100*time.Millisecond), cmd.Path, cmd.Args, b.String(), cmd.Stderr)
-		} else {
-			// Reduce time accuracy, avoid frequent log changes that affect logger rate limit
-			klog.Warningf("Process was killed after %v: %s %s\nstdout: %v\nstderr: %v",
-				d.Round(100*time.Millisecond), cmd.Path, cmd.Args, cmd.Stdout, cmd.Stderr)
-		}
+		klog.Warningf("Process %s was killed after %v", cmd.Path, d.Round(100*time.Millisecond))
 		return ctx.Err()
 	case err := <-done:
 		return err

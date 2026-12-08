@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"github.com/aliyun/kvc-3fs-operator/internal/constant"
-	"k8s.io/klog/v2"
 	"os"
 	"path/filepath"
 	"strings"
@@ -34,7 +33,6 @@ func (ac *AdminCliConfig) InitCluster(chainTableId string, stripeSize, chunkSize
 		Timeout: 10 * time.Second,
 	}
 	output, errStr, err := command.Exec(context.Background())
-	klog.Infof("init cluster output: %s", output)
 	if strings.Contains(output, "Config for MGMTD existed") || strings.Contains(errStr, "Config for MGMTD existed") {
 		return nil
 	}
@@ -52,8 +50,7 @@ func (ac *AdminCliConfig) UploadMainConfig(componentType, configPath string) err
 		},
 		Timeout: 10 * time.Second,
 	}
-	output, _, err := command.Exec(context.Background())
-	klog.Infof("upload main config output: %s", output)
+	_, _, err := command.Exec(context.Background())
 	return err
 }
 
@@ -69,7 +66,6 @@ func (ac *AdminCliConfig) UserAdd() (string, error) {
 		Timeout: 10 * time.Second,
 	}
 	output, _, err := command.Exec(context.Background())
-	klog.Infof("user-add output: %s", output)
 	return output, err
 }
 
@@ -102,7 +98,7 @@ func (ac *AdminCliConfig) CreateTarget(token, filePath string) error {
 	}
 	output, _, err := command.Exec(context.Background())
 	if strings.Contains(output, "error") {
-		return fmt.Errorf("create target failed, err: %s", output)
+		return fmt.Errorf("create target failed")
 	}
 	return err
 }
@@ -216,7 +212,6 @@ func (ac *AdminCliConfig) ListTargets() (string, error) {
 		Timeout: 10 * time.Second,
 	}
 	output, _, err := command.Exec(context.Background())
-	//klog.Infof("list-targets output: %s", output)
 	if strings.Contains(output, "error") {
 		return output, fmt.Errorf("list targets failed, err: %s", output)
 	}
@@ -254,7 +249,6 @@ func (ac *AdminCliConfig) UpdateChain(token, updateType, chainId, targetId strin
 		Timeout: 10 * time.Second,
 	}
 	output, _, err := command.Exec(context.Background())
-	klog.Infof("update-chain output: %s", output)
 	if strings.Contains(output, "TargetExisted") {
 		return output, nil
 	}
@@ -274,12 +268,11 @@ func (ac *AdminCliConfig) OfflineTarget(token, nodeId, targetId string) (string,
 		Timeout: 10 * time.Second,
 	}
 	output, _, err := command.Exec(context.Background())
-	klog.Infof("offline-target output: %s", output)
 	if strings.Contains(output, "target is already offline") {
 		return output, nil
 	}
 	if strings.Contains(output, "error") {
-		return output, fmt.Errorf("offline target failed, err: %s", output)
+		return output, fmt.Errorf("offline target failed")
 	}
 	return output, err
 }
