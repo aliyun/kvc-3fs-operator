@@ -17,20 +17,15 @@ limitations under the License.
 package main
 
 import (
-	"context"
 	"crypto/tls"
 	"flag"
 	webhook2 "github.com/aliyun/kvc-3fs-operator/internal/webhook"
-	v1 "k8s.io/api/admissionregistration/v1"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apimachinery/pkg/runtime/serializer"
 	"k8s.io/client-go/rest"
 	"os"
-	"os/signal"
-	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/apiutil"
 	"strconv"
-	"syscall"
 	"time"
 
 	"k8s.io/klog/v2"
@@ -223,43 +218,10 @@ func main() {
 	}
 
 	setupLog.Info("starting manager")
-	if err := mgr.Start(SetupThreeFsSignalHandler(mgr.GetClient())); err != nil {
+	if err := mgr.Start(ctrl.SetupSignalHandler()); err != nil {
 		setupLog.Error(err, "problem running manager")
 		os.Exit(1)
 	}
-}
-
-func SetupThreeFsSignalHandler(rclient client.Client) context.Context {
-
-	klog.Infof("setup threefs signal handler")
-	ctx, cancel := context.WithCancel(context.Background())
-
-	c := make(chan os.Signal, 2)
-	signal.Notify(c, os.Interrupt, syscall.SIGTERM)
-	go func() {
-		<-c
-		mutateWebhookConfigure := v1.MutatingWebhookConfiguration{}
-		validateWebhookConfigure := v1.ValidatingWebhookConfiguration{}
-		if err := rclient.Get(context.Background(), client.ObjectKey{Name: constant.DefaultThreeFSMutateWebhookName}, &mutateWebhookConfigure); err == nil {
-			if err := rclient.Delete(context.Background(), &mutateWebhookConfigure); err != nil {
-				klog.Errorf("delete mutateWebhookConfigure failed: %v", err)
-			} else {
-				klog.Infof("delete mutateWebhookConfigure success")
-			}
-		}
-		if err := rclient.Get(context.Background(), client.ObjectKey{Name: constant.DefaultThreeFSValidateWebhookName}, &validateWebhookConfigure); err == nil {
-			if err := rclient.Delete(context.Background(), &validateWebhookConfigure); err != nil {
-				klog.Errorf("delete validateWebhookConfigure failed: %v", err)
-			} else {
-				klog.Infof("delete validateWebhookConfigure success")
-			}
-		}
-		cancel()
-		<-c
-		os.Exit(1) // second signal. Exit directly.
-	}()
-
-	return ctx
 }
 
 func checkImageEnv() bool {
