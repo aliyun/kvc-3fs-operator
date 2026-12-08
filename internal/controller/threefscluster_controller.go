@@ -143,7 +143,7 @@ func (r *ThreeFsClusterReconciler) Reconcile(ctx context.Context, req ctrl.Reque
 
 	mgmtdConfig := mgmtd.NewMgmtdConfig(threeFsCluster.Name, threeFsCluster.Namespace,
 		threeFsCluster.Status.NodesInfo.StorageNodes, threeFsCluster.Spec.Mgmtd.RdmaPort, threeFsCluster.Spec.Mgmtd.TcpPort,
-		threeFsCluster.Spec.Mgmtd.Replica, threeFsCluster.Spec.Fdb.Resources, fdbConfig, r.Client, threeFsCluster.Spec.DeviceFilter)
+		threeFsCluster.Spec.Mgmtd.Replica, threeFsCluster.Spec.Mgmtd.Resources, fdbConfig, r.Client, threeFsCluster.Spec.DeviceFilter)
 	// client related config
 	fdbcliConfig := clientcomm.NewFdbCliConfig(constant.DefaultThreeFSFdbConfigPath,
 		threeFsCluster.Spec.Fdb.StorageReplicas, threeFsCluster.Spec.Fdb.CoordinatorNum, r.RESTClient)
